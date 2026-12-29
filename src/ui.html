@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0d14">
+<link rel="manifest" href="/manifest.json">
+<title>RustKey 60%</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b0d14;color:#e8ecf5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .app{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;width:100%;height:100%;padding:4px 6px 6px;gap:4px}
+  .bar{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 6px;font-size:12px;color:#9aa4bd}
+  .status{display:flex;align-items:center;gap:6px;font-weight:600}
+  .dot{width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 8px #ef4444}
+  .dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}
+  .tools{display:flex;gap:6px}
+  .tbtn{background:#191e2e;color:#d6dcf0;border:1px solid #2b324a;border-radius:6px;padding:3px 10px;font-size:11px;font-weight:600}
+  .tbtn:active{background:#2c3552}
+  .kb{flex:1;display:flex;flex-direction:column;gap:5px;min-height:0}
+  .row{flex:1;display:flex;gap:4px;min-height:0}
+  .key{flex:var(--w,1);display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#171c2b;border:1px solid #2a3148;border-bottom:3px solid #0d101a;border-radius:8px;
+    color:#eef2ff;font-size:clamp(12px,2.3vw,18px);font-weight:600;position:relative;transition:transform .04s,background .04s}
+  .key .sub{font-size:10px;color:#8fa0c9;position:absolute;top:2px;left:5px;font-weight:600}
+  .key .fsub{font-size:8px;color:#6c5c94;position:absolute;top:2px;right:4px;font-weight:600}
+  .key.mod{background:#1e2438;color:#b8c4e6;font-size:clamp(11px,1.8vw,14px)}
+  .key.accent{background:#2a1d3d;border-color:#5b3ba1;color:#d8b4fe}
+  .key.enter{background:#1a334d;border-color:#2c6699;color:#93c5fd}
+  .key.down{background:#3b82f6 !important;border-color:#60a5fa !important;color:#fff !important;transform:translateY(2px)}
+  .key.fn-on{background:#7c3aed !important;border-color:#a78bfa !important;color:#fff !important}
+  .key.sticky-on{background:#2563eb !important;border-color:#93c5fd !important;color:#fff !important}
+  .rotate-hint{display:none;position:fixed;inset:0;background:rgba(11,13,20,.95);z-index:99;
+    align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;padding:24px}
+  .rotate-hint button{background:#3b82f6;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600}
+  @media (orientation:portrait){.rotate-hint.show{display:flex}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <div class="status"><span id="dot" class="dot"></span><span id="st">Menyambungkan...</span></div>
+    <div class="tools">
+      <button class="tbtn" id="btnRel">Reset Mod</button>
+      <button class="tbtn" id="btnFs">⛶ Layar Penuh</button>
+    </div>
+  </div>
+  <div class="kb" id="kb"></div>
+</div>
+<div class="rotate-hint show" id="rotHint">
+  <div style="font-size:32px">📱↻</div>
+  <div style="font-size:16px;font-weight:700">Putar HP ke mode Landscape</div>
+  <div style="font-size:13px;color:#9aa4bd">Keyboard 60% dirancang satu layar penuh dalam posisi horizontal.</div>
+  <button id="btnForce">Tetap Tampilkan / Fullscreen</button>
+</div>
+<script>
+const ROWS = [
+  [
+    {l:'Esc',s:'~',k:'ESC',f:'GRAVE',fl:'`~',m:1},{l:'1',s:'!',k:'1',f:'F1',fl:'F1'},{l:'2',s:'@',k:'2',f:'F2',fl:'F2'},
+    {l:'3',s:'#',k:'3',f:'F3',fl:'F3'},{l:'4',s:'$',k:'4',f:'F4',fl:'F4'},{l:'5',s:'%',k:'5',f:'F5',fl:'F5'},
+    {l:'6',s:'^',k:'6',f:'F6',fl:'F6'},{l:'7',s:'&',k:'7',f:'F7',fl:'F7'},{l:'8',s:'*',k:'8',f:'F8',fl:'F8'},
+    {l:'9',s:'(',k:'9',f:'F9',fl:'F9'},{l:'0',s:')',k:'0',f:'F10',fl:'F10'},{l:'-',s:'_',k:'MINUS',f:'F11',fl:'F11'},
+    {l:'=',s:'+',k:'EQUAL',f:'F12',fl:'F12'},{l:'⌫',k:'BKSP',f:'DEL',fl:'Del',w:2,m:1}
+  ],
+  [
+    {l:'Tab',k:'TAB',w:1.5,m:1},{l:'q',s:'Q',k:'Q'},{l:'w',s:'W',k:'W',f:'UP',fl:'↑'},{l:'e',s:'E',k:'E'},
+    {l:'r',s:'R',k:'R'},{l:'t',s:'T',k:'T'},{l:'y',s:'Y',k:'Y'},{l:'u',s:'U',k:'U',f:'PGUP',fl:'PgU'},
+    {l:'i',s:'I',k:'I',f:'UP',fl:'↑'},{l:'o',s:'O',k:'O',f:'HOME',fl:'Hom'},{l:'p',s:'P',k:'P',f:'PRTSC',fl:'Prt'},
+    {l:'[',s:'{',k:'LBRACKET'},{l:']',s:'}',k:'RBRACKET'},{l:'\\',s:'|',k:'BSLASH',w:1.5}
+  ],
+  [
+    {l:'Caps',k:'CAPS',w:1.75,m:1},{l:'a',s:'A',k:'A',f:'LEFT',fl:'←'},{l:'s',s:'S',k:'S',f:'DOWN',fl:'↓'},
+    {l:'d',s:'D',k:'D',f:'RIGHT',fl:'→'},{l:'f',s:'F',k:'F'},{l:'g',s:'G',k:'G'},{l:'h',s:'H',k:'H'},
+    {l:'j',s:'J',k:'J',f:'LEFT',fl:'←'},{l:'k',s:'K',k:'K',f:'DOWN',fl:'↓'},{l:'l',s:'L',k:'L',f:'RIGHT',fl:'→'},
+    {l:';',s:':',k:'SEMI',f:'END',fl:'End'},{l:"'",s:'"',k:'QUOTE',f:'PGDN',fl:'PgD'},{l:'Enter ↵',k:'ENTER',w:2.25,c:'enter'}
+  ],
+  [
+    {l:'⇧ Shift',k:'LSHIFT',w:2.25,m:1,st:'SHIFT'},{l:'z',s:'Z',k:'Z'},{l:'x',s:'X',k:'X'},{l:'c',s:'C',k:'C'},
+    {l:'v',s:'V',k:'V'},{l:'b',s:'B',k:'B'},{l:'n',s:'N',k:'N',f:'VOL_MUTE',fl:'Mute'},
+    {l:'m',s:'M',k:'M',f:'VOL_DOWN',fl:'Vol-'},{l:',',s:'<',k:'COMMA',f:'VOL_UP',fl:'Vol+'},
+    {l:'.',s:'>',k:'DOT'},{l:'/',s:'?',k:'SLASH'},{l:'⇧ Shift',k:'RSHIFT',w:2.75,m:1,st:'SHIFT'}
+  ],
+  [
+    {l:'Ctrl',k:'LCTRL',w:1.25,m:1,st:'CTRL'},{l:'Win',k:'LWIN',w:1.25,m:1},{l:'Alt',k:'LALT',w:1.25,m:1,st:'ALT'},
+    {l:'Space',k:'SPACE',w:6.25},{l:'Alt',k:'RALT',w:1.25,m:1,st:'ALT'},{l:'Fn',k:'FN',w:1.25,c:'accent'},
+    {l:'Ctrl',k:'RCTRL',w:1.5,m:1,st:'CTRL'}
+  ]
+];
+
+const params = new URLSearchParams(location.search);
+const token = params.get('token') || localStorage.getItem('rk_token') || '';
+if (token) localStorage.setItem('rk_token', token);
+
+const dot = document.getElementById('dot');
+const st = document.getElementById('st');
+const kb = document.getElementById('kb');
+let ws = null;
+let fnActive = false;
+let sticky = { SHIFT: false, CTRL: false, ALT: false };
+const activePointers = new Map();
+
+function send(msg) {
+  if (ws && ws.readyState === 1) ws.send(msg);
+}
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/ws?token=${encodeURIComponent(token)}`);
+  ws.onopen = () => { dot.classList.add('ok'); st.textContent = 'Terhubung • ' + location.hostname; };
+  ws.onclose = () => {
+    dot.classList.remove('ok');
+    st.textContent = 'Menyambung ulang...';
+    setTimeout(connect, 1500);
+  };
+  ws.onerror = () => { try { ws.close(); } catch {} };
+}
+connect();
+
+function escHtml(x) {
+  return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function render() {
+  kb.innerHTML = '';
+  for (const row of ROWS) {
+    const r = document.createElement('div');
+    r.className = 'row';
+    for (const def of row) {
+      const el = document.createElement('div');
+      el.className = 'key' + (def.m ? ' mod' : '') + (def.c ? ' ' + def.c : '');
+      if (def.k === 'FN' && fnActive) el.classList.add('fn-on');
+      if (def.st && sticky[def.st]) el.classList.add('sticky-on');
+      el.style.setProperty('--w', def.w || 1);
+      const mainLbl = fnActive && def.fl ? def.fl : (sticky.SHIFT && def.s ? def.s : def.l);
+      const topLeft = !fnActive && !sticky.SHIFT && def.s && def.s !== def.l.toUpperCase() ? `<span class="sub">${escHtml(def.s)}</span>` : '';
+      const topRight = !fnActive && def.fl ? `<span class="fsub">${escHtml(def.fl)}</span>` : '';
+      el.innerHTML = topLeft + topRight + escHtml(mainLbl);
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        if (navigator.vibrate) navigator.vibrate(10);
+        if (def.k === 'FN') {
+          fnActive = !fnActive;
+          render();
+          return;
+        }
+        if (def.st) {
+          sticky[def.st] = !sticky[def.st];
+          send((sticky[def.st] ? 'D:' : 'U:') + def.k);
+          render();
+          return;
+        }
+        const code = (fnActive && def.f) ? def.f : def.k;
+        el.classList.add('down');
+        activePointers.set(e.pointerId, { el, code });
+        send('D:' + code);
+      });
+      const up = (e) => {
+        const cur = activePointers.get(e.pointerId);
+        if (!cur) return;
+        activePointers.delete(e.pointerId);
+        cur.el.classList.remove('down');
+        send('U:' + cur.code);
+        if (sticky.SHIFT || sticky.CTRL || sticky.ALT) {
+          if (sticky.SHIFT) { sticky.SHIFT = false; send('U:LSHIFT'); send('U:RSHIFT'); }
+          if (sticky.CTRL) { sticky.CTRL = false; send('U:LCTRL'); send('U:RCTRL'); }
+          if (sticky.ALT) { sticky.ALT = false; send('U:LALT'); send('U:RALT'); }
+          render();
+        }
+      };
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      r.appendChild(el);
+    }
+    kb.appendChild(r);
+  }
+}
+render();
+
+async function goFullscreen() {
+  document.getElementById('rotHint').classList.remove('show');
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch {}
+}
+document.getElementById('btnFs').onclick = goFullscreen;
+document.getElementById('btnForce').onclick = goFullscreen;
+document.getElementById('btnRel').onclick = () => {
+  fnActive = false;
+  sticky = { SHIFT: false, CTRL: false, ALT: false };
+  render();
+  send('REL');
+};
+</script>
+</body>
+</html>

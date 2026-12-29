@@ -1,0 +1,13 @@
+# Secrets & signing keys (never commit to GitHub)
+rustkey.token
+trusted_devices.json
+*.keystore
+*.jks
+
+# Build artifacts & temporary files
+target/
+build_tmp/
+android/build_tmp/
+*.idsig
+*.lnk
+*.log
