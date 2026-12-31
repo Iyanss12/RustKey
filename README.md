@@ -1,6 +1,13 @@
 # RustKey 60%
 
+[![Release](https://img.shields.io/github/v/release/Iyanss12/RustKey?include_prereleases&label=Release&color=2ea44f)](https://github.com/Iyanss12/RustKey/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%2B%20Android-0078D6.svg)](https://github.com/Iyanss12/RustKey/releases)
+[![Modes](https://img.shields.io/badge/Modes-BT%20%7C%20Wi--Fi%20%7C%20USB-orange.svg)](#features)
+
 Lightweight 60% mechanical wireless keyboard for Windows PC controlled from an Android phone.
+
+> **Download Ready-to-Use Binaries:** Grab `rustkey-server.exe` and `RustKey60.apk` directly from [**Releases (Latest)**](https://github.com/Iyanss12/RustKey/releases/latest).
 
 Supports **3 switchable connection modes (`v1.2-beta`)**:
 1. **`BT` — Bluetooth HID Native** — turns your Android phone into a real Bluetooth HID 60% keyboard with **zero PC software required** (paired devices only).
@@ -120,3 +127,11 @@ adb shell am start -n com.rustkey.hid/.MainActivity
 - **Wi-Fi cannot reach PC (`port 8765`):** Allow `rustkey-server.exe` (TCP port `8765`) in Windows Firewall for Private networks, and confirm the selected IP in **Pair Device** matches the Wi-Fi/Hotspot subnet.
 - **`HID sibuk` in `BT` mode:** Toggle Android Bluetooth OFF → ON, then reopen RustKey 60%.
 - **Port conflict:** Do not run `tarot_rust` at the same time on port `8765`.
+
+---
+
+## Documentation
+- [Contributing Guide](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
+- [Changelog](CHANGELOG.md)
+- [MIT License](LICENSE)

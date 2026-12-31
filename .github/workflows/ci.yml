@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-pc-server:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build PC Tray Server (csc.exe)
+        shell: cmd
+        run: |
+          set "CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          "%CSC%" /nologo /optimize+ /target:winexe /out:rustkey-server.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll src\server.cs src\QrEncoder.cs src\PairingStore.cs src\PairDialog.cs
